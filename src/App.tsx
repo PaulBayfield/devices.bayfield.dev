@@ -52,7 +52,12 @@ function SignedIn({ onDisconnected }: { onDisconnected: () => void }) {
   const [signinError] = useState(() => new URLSearchParams(location.search).get("signin_error"));
 
   const loadMe = useCallback(() => {
-    api<Me>("/auth/me").then(setMe, (e) => (e instanceof ApiError && e.status === 0 && isTauri ? onDisconnected() : setMe(null)));
+    api<Me>("/auth/me").then(setMe, (e) => {
+      if (e instanceof ApiError && e.status === 0 && isTauri) onDisconnected();
+      // Only an answer from the server signs out: while it can't be reached (or restarts), keep trying.
+      else if (e instanceof ApiError && e.status >= 400 && e.status < 500) setMe(null);
+      else window.setTimeout(loadMe, 3000);
+    });
   }, [onDisconnected]);
 
   useEffect(() => loadMe(), [loadMe]);
