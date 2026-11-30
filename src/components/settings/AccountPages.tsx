@@ -11,6 +11,7 @@ import type { StringKey } from "../../lib/i18n";
 import { ConfirmDialog, CopyButton, useToast } from "../common";
 import { Download, Trash, ExternalLink } from "../icons";
 import { PageHeader, Row, Switch, WebOnly, useSaveProfile } from "./common";
+import { SessionDuration } from "./SessionDuration";
 
 // --- Profile ---
 
@@ -327,6 +328,7 @@ function SecurityFull() {
   return (
     <>
       <PageHeader title={t("security")} hint={t("securityHint", { name: sso })} />
+      <SessionDuration />
       <section>
         <h3>{t("apiKeys")}</h3>
         <p className="small muted">{t("apiKeysHint")}</p>

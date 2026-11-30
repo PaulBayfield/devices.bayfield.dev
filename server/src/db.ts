@@ -274,6 +274,9 @@ const MIGRATIONS: string[] = [
     expires_at INTEGER NOT NULL
   );
   `,
+  /* each device picks how long it stays signed in without activity */ `
+  ALTER TABLE sessions ADD COLUMN idle_days integer NOT NULL DEFAULT 30;
+  `,
 ];
 
 /** Applies the migrations the file doesn't have yet (PRAGMA user_version). Never edit an applied one: append. */

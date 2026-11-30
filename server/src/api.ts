@@ -9,12 +9,13 @@
 import { Hono } from "hono";
 import { sql } from "./db.ts";
 import { createKey, requireAdmin, requireSession, requireUser, type AppEnv } from "./auth.ts";
+import { DURATIONS, TOO_RECENT, canRevoke, isDuration, rememberDays, sessionExpiry } from "./sessions.ts";
 import { hostOnline } from "./hosts.ts";
 import { maxGap, readHistory } from "./history.ts";
 import { HttpError, bad, body, rateLimit, str } from "./http.ts";
 import { sha256 } from "./crypto.ts";
 import { internalStatus, syncInternal } from "./internal.ts";
-import { APP_VERSION, UPDATE_CHECK, internal, oidc } from "./config.ts";
+import { SESSION_MAX_DAYS, APP_VERSION, UPDATE_CHECK, internal, oidc } from "./config.ts";
 import { updateStatus } from "./updates.ts";
 import { isRole, meView, type User } from "./users.ts";
 
