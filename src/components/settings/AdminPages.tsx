@@ -223,6 +223,21 @@ export function UsersPage() {
               ))}
             </select>
             {u.id !== me.id && (
+              <button
+                className="text-button"
+                onClick={async () => {
+                  try {
+                    await api(`/app/users/${encodeURIComponent(u.id)}/sign-out`, { method: "POST" });
+                    toast(t("saved"));
+                  } catch (err) {
+                    toast((err as Error).message, "error");
+                  }
+                }}
+              >
+                {t("signOutEverywhere")}
+              </button>
+            )}
+            {u.id !== me.id && (
               <button className="icon-button small danger" title={t("delete")} aria-label={t("delete")} onClick={() => setDeleting(u)}>
                 <Trash size={14} />
               </button>

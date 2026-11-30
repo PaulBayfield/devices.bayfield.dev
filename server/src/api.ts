@@ -337,6 +337,12 @@ api.patch("/users/:id", requireAdmin, async (c) => {
   return c.json({ ok: true });
 });
 
+/** Signs someone out of every browser. Their API keys and computers' agents keep working. */
+api.post("/users/:id/sign-out", requireSession, requireAdmin, async (c) => {
+  await sql`DELETE FROM sessions WHERE user_id = ${c.req.param("id")!}`;
+  return c.json({ ok: true });
+});
+
 api.delete("/users/:id", requireAdmin, async (c) => {
   if (c.req.param("id")! === c.get("user").id) throw bad("You can't delete your own account here");
   await sql`DELETE FROM users WHERE id = ${c.req.param("id")!}`;
