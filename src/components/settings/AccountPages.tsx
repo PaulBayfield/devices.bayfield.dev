@@ -389,6 +389,7 @@ function SecurityFull() {
       {!isTauri && (
         <section>
           <h3>{t("sessions")}</h3>
+          {(sessions.data ?? []).some((s) => !s.current && !s.revocable) && <p className="small muted">{t("sessionsProtected")}</p>}
           <div className="settings-list">
             {(sessions.data ?? []).map((s) => (
               <div key={s.id} className="settings-list-row">
@@ -401,7 +402,7 @@ function SecurityFull() {
                     {t("lastActiveAt", { when: f.relative(s.lastSeenAt, t) })} · {s.ip}
                   </span>
                 </div>
-                {!s.current && (
+                {s.revocable && (
                   <button
                     className="text-button"
                     onClick={async () => {

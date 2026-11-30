@@ -257,13 +257,28 @@ api.get("/sessions", requireSession, async (c) => {
     SELECT id, method, user_agent, ip, created_at, last_seen_at FROM sessions
     WHERE user_id = ${c.get("user").id} AND expires_at > now() ORDER BY last_seen_at DESC`;
   // The id is the token's hash: expose a short reference instead.
-  return c.json(rows.map((s) => ({ ...s, id: s.id.slice(0, 16), current: s.id === current })));
+  return c.json(rows.map((s) => ({ ...s, id: s.id.slice(0, 16), current: s.id === current, revocable: s.id !== current && canRevoke(c.get("session")!.createdAt.getTime(), s.createdAt.getTime()) })));
+});
+
+/** How long this device stays signed in without activity. */
+api.get("/session-duration", requireSession, (c) => c.json({ days: c.get("session")!.idleDays, choices: DURATIONS, maxDays: SESSION_MAX_DAYS }));
+
+api.patch("/session-duration", requireSession, async (c) => {
+  const { days } = await body(c);
+  if (!isDuration(days)) throw bad("Pick one of the offered durations");
+  const s = c.get("session")!;
+  await sql`UPDATE sessions SET idle_days = ${days}, expires_at = ${sessionExpiry(s.createdAt.getTime(), days)} WHERE id = ${s.id}`;
+  rememberDays(c, days);
+  return c.json({ ok: true });
 });
 
 api.delete("/sessions/:id", async (c) => {
   const ref = c.req.param("id")!;
   if (!/^[0-9a-f]{16}$/.test(ref)) throw bad();
-  await sql`DELETE FROM sessions WHERE user_id = ${c.get("user").id} AND substr(id, 1, 16) = ${ref}`;
+  const [target] = await sql<{ id: string; createdAt: Date }[]>`
+    SELECT id, created_at FROM sessions WHERE user_id = ${c.get("user").id} AND substr(id, 1, 16) = ${ref}`;
+  if (target && !canRevoke(c.get("session")!.createdAt.getTime(), target.createdAt.getTime())) throw new HttpError(403, TOO_RECENT);
+  if (target) await sql`DELETE FROM sessions WHERE id = ${target.id}`;
   return c.json({ ok: true });
 });
 
