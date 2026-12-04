@@ -5,6 +5,10 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    ignore:
+      # @google/model-viewer 4.4.0 needs three ^0.183.0; drop this once it accepts newer releases.
+      - dependency-name: "three"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   # Server
   - package-ecosystem: "npm"
