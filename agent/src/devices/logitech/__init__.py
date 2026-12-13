@@ -34,6 +34,8 @@ MODELS = (G502,)
 #: Receiver slots worth asking. Unifying receivers pair up to six devices;
 #: a Lightspeed receiver uses the first.
 SLOTS = range(1, 7)
+#: Device index of a device wired straight to the computer, not behind a receiver.
+DIRECT = 0xFF
 
 
 def model_for(reported_name):
@@ -55,21 +57,38 @@ def scan(timeout=0.5):
     """
     found = []
     for pid in receiver_pids():
+        # A device plugged in by cable is its own HID++ interface, addressed as
+        # 0xFF -- and it answers on every index, so asking slots 1-6 too would
+        # list it six times. A receiver answers 0xFF with a HID++ 1.0 error.
+        direct = _probe(DIRECT, pid, timeout)
+        if direct:
+            model, reported = direct
+            found.append(FoundDevice(
+                f"{model.KEY}-{pid:04x}-usb", model, reported,
+                f"USB {pid:04X}", True, partial(model, DIRECT, pid)))
+            continue
         for slot in SLOTS:
-            try:
-                with HidppDevice(slot, pid) as dev:
-                    if not dev.ping(timeout):
-                        continue
-                    reported = dev.name()
-            except HidppError:
+            probed = _probe(slot, pid, timeout)
+            if not probed:
                 continue
-            model = model_for(reported)
-            if model is None:
-                continue
+            model, reported = probed
             found.append(FoundDevice(
                 f"{model.KEY}-{pid:04x}-{slot}", model, reported,
                 f"receiver {pid:04X} slot {slot}", True, partial(model, slot, pid)))
     return found
+
+
+def _probe(index, pid, timeout):
+    """``(model, reported_name)`` for a supported device answering at *index*, else ``None``."""
+    try:
+        with HidppDevice(index, pid) as dev:
+            if not dev.ping(timeout):
+                return None
+            reported = dev.name()
+    except HidppError:
+        return None
+    model = model_for(reported)
+    return (model, reported) if model else None
 
 
 __all__ = ["VENDOR", "MODELS", "G502", "HidppDevice", "HidppError",
