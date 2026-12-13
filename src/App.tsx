@@ -1,24 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, ApiError, isTauri, setConnection, type Device, type Me, type Overview, type ServerInfo } from "./lib/api";
+import { AppShell, Refresh, SignIn, ToastProvider, invalidate, setLiveInterval, useApi, useAuth, useToast } from "@paulbayfield/ui";
+import { isTauri, setConnection, type Device, type Me, type Overview, type ServerInfo } from "./lib/api";
 import { refreshAgent, useLocalAgent } from "./lib/agent";
-import { AppContext, matches, sortDevices, type AppContextValue, type ListFilter, type SettingsPage } from "./lib/app";
-import { MOBILE_QUERY, invalidate, useApi, useMediaQuery } from "./lib/hooks";
+import { AppContext, matches, sortDevices, type AppContextValue, type ListFilter } from "./lib/app";
 import { useRouter } from "./lib/router";
 import { SettingsProvider, useSettings } from "./lib/settings";
 import { loadConnection, saveConnection, useDesktopSync } from "./lib/desktop";
 import { useLowBatteryNotifications } from "./lib/notifications";
-import { usePrefsSync } from "./lib/prefs";
-import { ToastProvider, useToast } from "./components/common";
-import { Sidebar } from "./components/Sidebar";
-import { SignIn } from "./components/SignIn";
+import { DevicesSidebar } from "./components/Sidebar";
 import { Connect } from "./components/Connect";
-import { SettingsDialog } from "./components/SettingsDialog";
-import { SearchDialog } from "./components/SearchDialog";
-import { Toolbar } from "./components/Toolbar";
+import { WindowControls } from "./components/WindowControls";
+import { useSearch } from "./components/search";
+import { useSettingsPages, useShortcuts } from "./components/settings/pages";
 import { Dashboard } from "./components/devices/Dashboard";
 import { DevicePage } from "./components/devices/DevicePage";
 import { DevicePanel } from "./components/devices/DevicePanel";
 import { LinkPage } from "./components/devices/LinkPage";
+
+// The batteries move: refetch every 15 seconds rather than every minute.
+setLiveInterval(15_000);
 
 export default function App() {
   return (
@@ -47,49 +47,26 @@ function Root() {
 
 function SignedIn({ onDisconnected }: { onDisconnected: () => void }) {
   const router = useRouter();
-  const [me, setMe] = useState<Me | null | undefined>(undefined);
-  // Set by the server when single sign-on fails (it redirects back with ?signin_error=…).
-  const [signinError] = useState(() => new URLSearchParams(location.search).get("signin_error"));
-
-  const loadMe = useCallback(() => {
-    api<Me>("/auth/me").then(setMe, (e) => {
-      if (e instanceof ApiError && e.status === 0 && isTauri) onDisconnected();
-      // Only an answer from the server signs out: while it can't be reached (or restarts), keep trying.
-      else if (e instanceof ApiError && e.status >= 400 && e.status < 500) setMe(null);
-      else window.setTimeout(loadMe, 3000);
-    });
-  }, [onDisconnected]);
-
-  useEffect(() => loadMe(), [loadMe]);
-
-  useEffect(() => {
-    if (signinError) router.setQuery({ signin_error: undefined }, true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Any API call answering 401 means the session ended (or the desktop's key was deleted).
-  useEffect(() => {
-    const onSignedOut = () => (isTauri ? onDisconnected() : setMe(null));
-    window.addEventListener("devices:signed-out", onSignedOut);
-    return () => window.removeEventListener("devices:signed-out", onSignedOut);
-  }, [onDisconnected]);
+  const { t } = useSettings();
+  // The desktop app: its server gone, or its key deleted, means connecting again.
+  const { me, setMe, reload, signOut, signinError } = useAuth<Me>(isTauri ? { onUnreachable: onDisconnected, onSignedOut: onDisconnected } : {});
 
   if (me === undefined) return <div className="splash" />;
-  if (me === null) return <SignIn error={signinError} onSignedIn={loadMe} />;
-  return <Shell me={me} setMe={setMe} router={router} onSignedOut={() => (isTauri ? onDisconnected() : setMe(null))} />;
+  if (me === null) return <SignIn appName={t("appName")} tagline={t("signInTagline")} error={signinError} onSignedIn={reload} />;
+  return (
+    <Shell
+      me={me}
+      setMe={setMe}
+      router={router}
+      signOut={isTauri ? () => void saveConnection(null).finally(onDisconnected) : signOut}
+    />
+  );
 }
 
-function Shell({ me, setMe, router, onSignedOut }: { me: Me; setMe: (me: Me) => void; router: ReturnType<typeof useRouter>; onSignedOut: () => void }) {
-  const { settings, update, t } = useSettings();
-  // Theme and language are shared with the other bayfield.dev apps (prefs.bayfield.dev).
-  usePrefsSync({ theme: settings.theme, customThemes: settings.customThemes, customTheme: settings.customTheme, language: settings.language }, update);
+function Shell({ me, setMe, router, signOut }: { me: Me; setMe: (me: Me) => void; router: ReturnType<typeof useRouter>; signOut: () => void }) {
+  const { settings, t } = useSettings();
   const toast = useToast();
-  const mobile = useMediaQuery(MOBILE_QUERY);
-  const [drawer, setDrawer] = useState(false);
-  const [mobilePanel, setMobilePanel] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [settingsPage, setSettingsPage] = useState<SettingsPage | null>(null);
   const server = useApi<ServerInfo>("/app/server").data;
   const overviewReq = useApi<Overview>("/app/overview", true);
   const local = useLocalAgent();
@@ -136,8 +113,6 @@ function Shell({ me, setMe, router, onSignedOut }: { me: Me; setMe: (me: Me) => 
   const device = r.name === "device" ? overview?.devices.find((d) => d.id === r.id) : undefined;
   useLowBatteryNotifications(overview?.devices, settings.lowBatteryNotifications, t);
 
-  useEffect(() => setDrawer(false), [r]);
-
   const reloadOverview = useCallback(() => {
     invalidate("/app/overview");
     overviewReq.reload();
@@ -157,10 +132,6 @@ function Shell({ me, setMe, router, onSignedOut }: { me: Me; setMe: (me: Me) => 
     }
   };
 
-  const sidebarVisible = mobile ? drawer : settings.sidebar;
-  const panelVisible = mobile ? mobilePanel : settings.panel;
-  const toggleSidebar = () => (mobile ? setDrawer((d) => !d) : update({ sidebar: !settings.sidebar }));
-  const togglePanel = () => (mobile ? setMobilePanel((p) => !p) : update({ panel: !settings.panel }));
   const openDevice = (id: string | null) => router.navigate(id ? { name: "device", id } : { name: "devices" });
 
   const value: AppContextValue = {
@@ -181,72 +152,7 @@ function Shell({ me, setMe, router, onSignedOut }: { me: Me; setMe: (me: Me) => 
     isLocal: (id) => !!local.ids?.has(id),
     refresh,
     refreshing,
-    openSettings: (page) => setSettingsPage(page ?? "profile"),
-    signOut: () => {
-      if (isTauri) {
-        void saveConnection(null).finally(onSignedOut);
-        return;
-      }
-      void api("/auth/logout", { method: "POST" }).finally(() => {
-        invalidate();
-        onSignedOut();
-      });
-    },
-    sidebarVisible,
-    toggleSidebar,
-    panelVisible,
-    togglePanel,
-    openSearch: () => setSearchOpen(true),
   };
-
-  // The same keys as the other apps, plus R (poll now) and J/K (next/previous device).
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement;
-      const inField = !!target.closest?.("input, textarea, select, [contenteditable]");
-      const ctrl = e.ctrlKey || e.metaKey;
-      const k = e.key.toLowerCase();
-
-      if (ctrl && !e.altKey && !e.shiftKey && (k === "b" || k === "\\")) {
-        e.preventDefault();
-        toggleSidebar();
-        return;
-      }
-      if (ctrl && !e.altKey && k === "k") {
-        e.preventDefault();
-        setSearchOpen(true);
-        return;
-      }
-      if (ctrl && !e.altKey && e.key === ",") {
-        e.preventDefault();
-        setSettingsPage((p) => p ?? "profile");
-        return;
-      }
-      if (k === "escape" && !settingsPage && !searchOpen && !document.querySelector(".dialog-backdrop, .picker")) {
-        if (mobile && (drawer || mobilePanel)) {
-          setDrawer(false);
-          setMobilePanel(false);
-        } else if (r.name === "device" && !inField) openDevice(null);
-        return;
-      }
-
-      // Single keys: not while typing, in a dialog, or with modifiers.
-      if (ctrl || e.altKey || inField || settingsPage || searchOpen) return;
-      if (document.querySelector(".dialog-backdrop, .picker")) return;
-      if (k === "\\") toggleSidebar();
-      else if (k === "/") setSearchOpen(true);
-      else if (k === ".") togglePanel();
-      else if (k === "r" && !refreshing) void refresh();
-      else if ((k === "j" || k === "k") && visible.length) {
-        const at = r.name === "device" ? visible.findIndex((d) => d.id === r.id) : -1;
-        const next = k === "j" ? (at + 1) % visible.length : (at - 1 + visible.length) % visible.length;
-        openDevice(visible[next].id);
-      } else return;
-      e.preventDefault();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
 
   const listTitle = list === "low" ? t("lowBattery") : list === "charging" ? t("charging") : t("allDevices");
   const title =
@@ -264,32 +170,48 @@ function Shell({ me, setMe, router, onSignedOut }: { me: Me; setMe: (me: Me) => 
       (value.host?.name ?? listTitle)
     );
 
+  const shortcuts = useShortcuts(value);
+  const settingsPages = useSettingsPages(value, shortcuts);
+  const search = useSearch(value);
+
   return (
     <AppContext.Provider value={value}>
-      <div className="app">
-        {sidebarVisible && (
-          <>
-            {mobile && <div className="sidebar-backdrop" onClick={() => setDrawer(false)} />}
-            <Sidebar />
-          </>
+      <AppShell
+        user={me}
+        signOut={signOut}
+        version={server?.version && server.version !== "dev" ? server.version : __APP_VERSION__}
+        title={title}
+        loading={overviewReq.loading && !overview}
+        actions={
+          <button className="text-button" title={`${t("refreshHint")} (R)`} disabled={refreshing} onClick={() => void refresh()}>
+            <span className={refreshing ? "spin" : ""} style={{ display: "inline-flex" }}>
+              <Refresh size={14} />
+            </span>
+            <span className="hide-mobile">{refreshing ? t("refreshing") : t("refresh")}</span>
+          </button>
+        }
+        sidebar={<DevicesSidebar />}
+        panel={<DevicePanel device={device} />}
+        search={search}
+        searchPlaceholder={t("searchPlaceholder")}
+        settings={settingsPages}
+        shortcuts={shortcuts}
+        onEscape={() => {
+          if (r.name !== "device") return false;
+          openDevice(null);
+          return true;
+        }}
+        windowControls={isTauri ? <WindowControls /> : undefined}
+      >
+        {overviewReq.error && !overview && <p className="notice error page-notice">{overviewReq.error}</p>}
+        {r.name === "link" ? (
+          <LinkPage />
+        ) : r.name === "device" ? (
+          device ? <DevicePage key={device.id} device={device} /> : overview && <p className="page muted">{t("noResults")}</p>
+        ) : (
+          <Dashboard />
         )}
-        <main className="main">
-          <Toolbar title={title} loading={overviewReq.loading && !overview} />
-          <div className="content">
-            {overviewReq.error && !overview && <p className="notice error page-notice">{overviewReq.error}</p>}
-            {r.name === "link" ? (
-              <LinkPage />
-            ) : r.name === "device" ? (
-              device ? <DevicePage key={device.id} device={device} /> : overview && <p className="page muted">{t("noResults")}</p>
-            ) : (
-              <Dashboard />
-            )}
-          </div>
-        </main>
-        {panelVisible && <DevicePanel device={device} />}
-      </div>
-      {searchOpen && <SearchDialog onClose={() => setSearchOpen(false)} />}
-      {settingsPage && <SettingsDialog page={settingsPage} onClose={() => setSettingsPage(null)} />}
+      </AppShell>
     </AppContext.Provider>
   );
 }

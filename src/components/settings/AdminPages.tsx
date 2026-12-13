@@ -1,13 +1,11 @@
+import { invalidate, useApi, ConfirmDialog, CopyButton, useToast, Key, Pencil, Trash, PageHeader, Row } from "@paulbayfield/ui";
+import { useDesktopUpdate } from "../../lib/desktopUpdate";
+import { WebOnly } from "./WebOnly";
 import { useState } from "react";
 import { api, isTauri, serverUrl, type Host, type InternalStatus, type UserRow } from "../../lib/api";
 import { useApp } from "../../lib/app";
-import { invalidate, useApi } from "../../lib/hooks";
 import { useSettings } from "../../lib/settings";
 import type { StringKey } from "../../lib/i18n";
-import { useDesktopUpdate, type UpdateCheck } from "../../lib/updates";
-import { ConfirmDialog, CopyButton, useToast } from "../common";
-import { ExternalLink, Key, Pencil, Trash } from "../icons";
-import { PageHeader, Row, WebOnly } from "./common";
 
 // --- Computers ---
 
@@ -101,7 +99,7 @@ export function ComputersPage() {
                   <span>{h.name}</span>
                 )}
                 <span className="small muted">
-                  {[h.platform, h.agent_version && t("agentVersion", { version: h.agent_version }), t("everySeconds", { n: h.poll_interval }), h.last_seen_at ? t("lastReport", { when: f.relative(h.last_seen_at, t) }) : t("neverReported")]
+                  {[h.platform, h.agent_version && t("agentVersion", { version: h.agent_version }), t("everySeconds", { n: h.poll_interval }), h.last_seen_at ? t("lastReport", { when: f.relative(h.last_seen_at) }) : t("neverReported")]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
@@ -202,7 +200,7 @@ export function UsersPage() {
               <span>
                 {u.name} {u.id === me.id && <span className="muted">({t("you")})</span>}
               </span>
-              <span className="small muted">{[u.email ?? u.id, u.lastSeenAt && t("lastActiveAt", { when: f.relative(u.lastSeenAt, t) })].filter(Boolean).join(" · ")}</span>
+              <span className="small muted">{[u.email ?? u.id, u.lastSeenAt && t("lastActiveAt", { when: f.relative(u.lastSeenAt) })].filter(Boolean).join(" · ")}</span>
             </div>
             <select
               value={u.role}
@@ -270,7 +268,7 @@ export function InternalPage() {
   const toast = useToast();
   const [syncing, setSyncing] = useState(false);
   const s = status.data;
-  const when = (iso: string | null) => (iso ? f.relative(iso, t) : t("never"));
+  const when = (iso: string | null) => (iso ? f.relative(iso) : t("never"));
 
   return (
     <>
@@ -321,70 +319,9 @@ export function InternalPage() {
 
 // --- About ---
 
-export function AboutPage({ updates }: { updates: UpdateCheck }) {
-  const { t, f } = useSettings();
-  const { server } = useApp();
-  const { status, checking, error, check } = updates;
-  const version = status?.current ?? (server?.version && server.version !== "dev" ? server.version : __APP_VERSION__);
-  const latest = status?.available ? status.latest : null;
-
-  const hint = status?.disabled
-    ? t("updateCheckOff")
-    : checking
-      ? t("checkingUpdates")
-      : latest
-        ? t("updateAvailable", { version: latest.version })
-        : error
-          ? t("updateCheckFailed")
-          : status?.latest
-            ? t("upToDate")
-            : t("noReleases");
-
-  return (
-    <>
-      <PageHeader title={t("about")} />
-      <section className="settings-rows">
-        <Row label={t("appName")} hint={t("aboutText")}>
-          <span className="muted small tabular">{t("version", { version })}</span>
-        </Row>
-        <Row
-          label={t("updates")}
-          hint={
-            <>
-              {hint}
-              {latest && <> {t("updateHowTo")}</>}
-              {!latest && status?.checkedAt && !checking && !status.disabled && <> · {t("lastChecked", { when: f.relative(status.checkedAt, t) })}</>}
-            </>
-          }
-        >
-          {latest ? (
-            <a className="primary-button" href={latest.url} target="_blank" rel="noreferrer">
-              {t("whatsNew")}
-            </a>
-          ) : (
-            !status?.disabled && (
-              <button className="text-button" disabled={checking} onClick={() => void check()}>
-                {t("checkForUpdates")}
-              </button>
-            )
-          )}
-        </Row>
-        {isTauri && <DesktopUpdateRow />}
-        <Row label={t("allVersions")}>
-          <a className="text-button" href={status?.releasesUrl || "https://github.com/PaulBayfield/devices.bayfield.dev/releases"} target="_blank" rel="noreferrer">
-            <ExternalLink size={14} />
-            {t("releaseNotes")}
-          </a>
-        </Row>
-        <Row label={t("sourceCode")}>
-          <a className="text-button" href="https://github.com/PaulBayfield/devices.bayfield.dev" target="_blank" rel="noreferrer">
-            <ExternalLink size={14} />
-            GitHub
-          </a>
-        </Row>
-      </section>
-    </>
-  );
+/** Devices' rows on the shared About page: the desktop app's own updates. */
+export function AboutRows() {
+  return isTauri ? <DesktopUpdateRow /> : null;
 }
 
 /** Desktop app: its own version against the latest release, installed in place from here. */

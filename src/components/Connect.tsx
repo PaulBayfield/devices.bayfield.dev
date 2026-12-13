@@ -4,7 +4,7 @@ import { useState } from "react";
 import { api, isTauri, setConnection, type Me } from "../lib/api";
 import { saveConnection } from "../lib/desktop";
 import { useSettings } from "../lib/settings";
-import { WindowControls } from "./Toolbar";
+import { WindowControls } from "./WindowControls";
 
 export function Connect({ onConnected }: { onConnected: () => void }) {
   const { t } = useSettings();

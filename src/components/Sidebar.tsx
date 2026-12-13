@@ -1,17 +1,14 @@
-import { useRef, type CSSProperties, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { isCharging, isLow, useApp, type ListFilter } from "../lib/app";
 import { useSettings } from "../lib/settings";
-import { BatteryCharging, BatteryLow, DeviceIcon, Devices, Monitor, PanelLeft, Search } from "./icons";
+import { BatteryCharging, BatteryLow, Devices, Monitor } from "@paulbayfield/ui";
+import { DeviceIcon } from "./DeviceIcon";
 import { batteryTone } from "./devices/Battery";
 
-const MIN_W = 200;
-const MAX_W = 480;
-const DEFAULT_W = 248;
-
-/** Same layout as the other apps' sidebars: toggle and search on top, then the lists. */
-export function Sidebar() {
-  const { t, f, settings } = useSettings();
-  const { overview, list, route, navigate, setQuery, toggleSidebar, openSearch, openDevice } = useApp();
+/** Devices' rows in the shared sidebar: the lists, then the computers and the devices. */
+export function DevicesSidebar() {
+  const { t, f } = useSettings();
+  const { overview, list, route, navigate, setQuery, openDevice } = useApp();
   const devices = overview?.devices ?? [];
   const onDevices = route.name === "devices";
   const hostFilter = route.name === "devices" ? route.host : undefined;
@@ -23,18 +20,7 @@ export function Sidebar() {
   ];
 
   return (
-    <aside className="sidebar" style={{ "--sidebar-w": `${settings.sidebarWidth}px` } as CSSProperties}>
-      <ResizeHandle />
-      <div className="sidebar-top" data-tauri-drag-region>
-        <button className="icon-button" title={`${t("toggleSidebar")} (Ctrl+B)`} aria-label={t("toggleSidebar")} onClick={toggleSidebar}>
-          <PanelLeft />
-        </button>
-        <div className="toolbar-spacer" data-tauri-drag-region />
-        <button className="icon-button" title={`${t("search")} (Ctrl+K)`} aria-label={t("search")} onClick={openSearch}>
-          <Search />
-        </button>
-      </div>
-
+    <>
       <nav className="sidebar-nav">
         {lists.map((l) => (
           <button
@@ -84,40 +70,6 @@ export function Sidebar() {
           </div>
         )}
       </div>
-    </aside>
-  );
-}
-
-/** Drag the right edge to resize; double-click to reset. */
-export function ResizeHandle() {
-  const { update } = useSettings();
-  const drag = useRef<{ x: number; w: number; aside: HTMLElement } | null>(null);
-  const clamp = (w: number) => Math.round(Math.min(MAX_W, Math.max(MIN_W, w)));
-  return (
-    <div
-      className="sidebar-resize"
-      role="separator"
-      aria-orientation="vertical"
-      onPointerDown={(e) => {
-        if (e.button !== 0) return;
-        const aside = e.currentTarget.parentElement!;
-        drag.current = { x: e.clientX, w: aside.getBoundingClientRect().width, aside };
-        e.currentTarget.setPointerCapture(e.pointerId);
-        document.documentElement.classList.add("resizing-sidebar");
-        e.preventDefault();
-      }}
-      onPointerMove={(e) => {
-        const d = drag.current;
-        if (d) d.aside.style.setProperty("--sidebar-w", `${clamp(d.w + e.clientX - d.x)}px`);
-      }}
-      onPointerUp={(e) => {
-        const d = drag.current;
-        if (!d) return;
-        drag.current = null;
-        document.documentElement.classList.remove("resizing-sidebar");
-        update({ sidebarWidth: clamp(d.w + e.clientX - d.x) });
-      }}
-      onDoubleClick={() => update({ sidebarWidth: DEFAULT_W })}
-    />
+    </>
   );
 }

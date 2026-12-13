@@ -1,12 +1,13 @@
+import { Monitor, useShell } from "@paulbayfield/ui";
 import { useApp } from "../../lib/app";
 import { useSettings } from "../../lib/settings";
-import { Monitor } from "../icons";
 import { DeviceCard } from "./Battery";
 
 /** Every device, as cards: the old home page, in the shared shell. */
 export function Dashboard() {
   const { t, f } = useSettings();
-  const { me, overview, visible, list, host, openSettings } = useApp();
+  const { me, overview, visible, list, host } = useApp();
+  const { openSettings } = useShell();
 
   if (!overview) return null;
 
@@ -33,7 +34,7 @@ export function Dashboard() {
 
   return (
     <div className="page">
-      <p className="page-subtitle muted">{polled ? t("polledAgo", { when: f.relative(polled, t), seconds: Number.isFinite(interval) ? interval : 30 }) : t("neverPolled")}</p>
+      <p className="page-subtitle muted">{polled ? t("polledAgo", { when: f.relative(polled), seconds: Number.isFinite(interval) ? interval : 30 }) : t("neverPolled")}</p>
 
       {visible.length === 0 ? (
         <div className="empty-state">

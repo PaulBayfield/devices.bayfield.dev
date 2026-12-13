@@ -1,11 +1,11 @@
 // /link?challenge=…&name=…: opened by the desktop app to link its computer. A signed-in admin
 // approves it here; the desktop app then picks up the computer's agent key on its own.
 
+import { Monitor } from "@paulbayfield/ui";
 import { useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { useSettings } from "../../lib/settings";
-import { Monitor } from "../icons";
 
 export function LinkPage() {
   const { t } = useSettings();

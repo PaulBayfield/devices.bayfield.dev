@@ -1,10 +1,10 @@
+import { registerPrefsDesktop } from "@paulbayfield/ui";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { registerPrefsDesktop } from "./lib/prefs";
-import "./styles.css";
+import "@paulbayfield/ui/styles.css";
 import "./devices.css";
 
 // Back from single sign-on (which always lands on "/"): return to the page that asked for it.

@@ -1,8 +1,9 @@
+import { ChevronLeft, ChevronRight } from "@paulbayfield/ui";
+import { DeviceIcon } from "../DeviceIcon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ZoneLight } from "../../lib/api";
 import { useSettings } from "../../lib/settings";
 import { visualFor, type GalleryImage } from "../../lib/visuals";
-import { ChevronLeft, ChevronRight, DeviceIcon } from "../icons";
 import { useBatteryBars, useModelLights, type ModelViewerElement } from "./useModelLights";
 
 // <model-viewer> is a custom element; tell TypeScript which attributes it takes.

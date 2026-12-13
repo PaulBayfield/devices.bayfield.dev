@@ -1,12 +1,12 @@
 // The side panel: the open device's details, or the computers and what needs charging.
 
+import { ConfirmDialog, Monitor } from "@paulbayfield/ui";
+import { DeviceIcon } from "../DeviceIcon";
 import { useState, type ReactNode } from "react";
 import { api, isTauri, type Device } from "../../lib/api";
 import { useApp, isLow } from "../../lib/app";
 import { useSettings } from "../../lib/settings";
-import { ConfirmDialog } from "../common";
-import { WindowControls } from "../Toolbar";
-import { DeviceIcon, Monitor } from "../icons";
+import { WindowControls } from "../WindowControls";
 import { Sensitive } from "./controls/primitives";
 import { StatusDot } from "./Battery";
 
@@ -116,7 +116,7 @@ function Summary() {
             <Monitor />
             <span className="panel-item-text">
               <span>{h.name}</span>
-              <span className="small muted">{h.last_seen_at ? t("lastReport", { when: f.relative(h.last_seen_at, t) }) : t("neverReported")}</span>
+              <span className="small muted">{h.last_seen_at ? t("lastReport", { when: f.relative(h.last_seen_at) }) : t("neverReported")}</span>
             </span>
             <StatusDot on={h.online} title={h.online ? t("online") : t("offline")} />
           </button>

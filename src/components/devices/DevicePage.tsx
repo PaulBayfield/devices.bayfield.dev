@@ -1,10 +1,10 @@
+import { Spinner } from "@paulbayfield/ui";
+import { DeviceIcon } from "../DeviceIcon";
 import { useEffect, useState } from "react";
 import type { Device, Settings } from "../../lib/api";
 import { readSettings } from "../../lib/agent";
 import { useApp } from "../../lib/app";
 import { useSettings } from "../../lib/settings";
-import { Spinner } from "../common";
-import { DeviceIcon } from "../icons";
 import { BatteryGauge, StatusDot } from "./Battery";
 import { BatteryHistory } from "./BatteryHistory";
 import { DeviceVisual } from "./DeviceVisual";
@@ -62,7 +62,7 @@ export function DevicePage({ device }: { device: Device }) {
             <BatteryGauge battery={device.battery} stale={!device.connected} large />
             {device.battery_updated_at && (
               <p className="small muted gauge-when" title={f.moment(device.battery_updated_at)}>
-                {t("readAt", { when: f.relative(device.battery_updated_at, t) })}
+                {t("readAt", { when: f.relative(device.battery_updated_at) })}
               </p>
             )}
           </section>

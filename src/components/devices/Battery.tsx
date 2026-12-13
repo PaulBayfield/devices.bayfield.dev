@@ -1,9 +1,10 @@
+import { Bolt } from "@paulbayfield/ui";
+import { DeviceIcon } from "../DeviceIcon";
 import { useEffect, useState } from "react";
 import type { Battery, ChargeState, Device } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { useSettings } from "../../lib/settings";
 import type { StringKey } from "../../lib/i18n";
-import { Bolt, DeviceIcon } from "../icons";
 
 /** Green above 30 %, amber above 10 %, red below: as on the agent's command line. */
 export function batteryTone(percent: number | null): "good" | "warn" | "bad" | "none" {
@@ -44,7 +45,7 @@ export function BatteryGauge({ battery, stale = false, large = false }: { batter
 
 /** "3 min ago", ticking on its own. */
 export function TimeAgo({ iso }: { iso: string }) {
-  const { t, f } = useSettings();
+  const { f } = useSettings();
   const [, setNow] = useState(0);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
@@ -52,7 +53,7 @@ export function TimeAgo({ iso }: { iso: string }) {
   }, []);
   return (
     <time dateTime={iso} title={f.moment(iso)}>
-      {f.relative(iso, t)}
+      {f.relative(iso)}
     </time>
   );
 }
@@ -86,7 +87,7 @@ export function DeviceCard({ device }: { device: Device }) {
         {device.error ? (
           <span className="error-text">{device.error}</span>
         ) : device.battery_updated_at ? (
-          <span title={f.moment(device.battery_updated_at)}>{t(device.connected ? "updated" : "lastSeen", { when: f.relative(device.battery_updated_at, t) })}</span>
+          <span title={f.moment(device.battery_updated_at)}>{t(device.connected ? "updated" : "lastSeen", { when: f.relative(device.battery_updated_at) })}</span>
         ) : (
           <span>{device.connected ? t("waitingFirstReading") : t("notConnected")}</span>
         )}

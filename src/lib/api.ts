@@ -2,47 +2,9 @@
 //  - Web: same origin, with the session cookie (Vite proxies /api in development).
 //  - Desktop: the server the app was connected to, with a personal API key (see desktop.ts).
 
-export class ApiError extends Error {
-  status: number;
-  constructor(status: number, message: string) {
-    super(message);
-    this.status = status;
-  }
-}
+export { api, ApiError, serverUrl, setApiConnection as setConnection } from "@paulbayfield/ui";
 
 export const isTauri = "__TAURI_INTERNALS__" in window;
-
-/** Where the API is and how to authenticate; null on the web (same origin, cookie). */
-let connection: { url: string; key: string } | null = null;
-
-export function setConnection(c: { url: string; key: string } | null) {
-  connection = c ? { url: c.url.replace(/\/+$/, ""), key: c.key } : null;
-}
-
-export const serverUrl = () => connection?.url ?? location.origin;
-
-export async function api<T>(path: string, init?: { method?: string; body?: unknown; headers?: Record<string, string> }): Promise<T> {
-  const headers: Record<string, string> = { ...init?.headers };
-  if (init?.body !== undefined) headers["Content-Type"] = "application/json";
-  if (connection) headers.Authorization = `Bearer ${connection.key}`;
-  let res: Response;
-  try {
-    res = await fetch(`${connection?.url ?? ""}/api${path}`, {
-      method: init?.method ?? (init?.body !== undefined ? "POST" : "GET"),
-      headers,
-      body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
-      credentials: connection ? "omit" : "same-origin",
-    });
-  } catch {
-    throw new ApiError(0, "Can't reach the server");
-  }
-  if (!res.ok) {
-    const data = await res.json().catch(() => null);
-    if (res.status === 401 && !path.startsWith("/auth/")) window.dispatchEvent(new Event("devices:signed-out"));
-    throw new ApiError(res.status, data?.error ?? `Request failed (${res.status})`);
-  }
-  return res.status === 204 ? (undefined as T) : res.json();
-}
 
 // --- Types (mirroring the server) ---
 

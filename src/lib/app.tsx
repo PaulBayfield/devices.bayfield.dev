@@ -5,8 +5,6 @@ import type { Device, Host, Me, Overview, ServerInfo } from "./api";
 import type { LocalAgent } from "./agent";
 import type { Route } from "./router";
 
-export type SettingsPage = "profile" | "preferences" | "thisComputer" | "security" | "data" | "computers" | "users" | "internal" | "shortcuts" | "about";
-
 /** The sidebar's lists. */
 export type ListFilter = "all" | "low" | "charging";
 
@@ -35,13 +33,6 @@ export interface AppContextValue {
   /** Ask this computer's agent to poll now, then reload. */
   refresh: () => Promise<void>;
   refreshing: boolean;
-  openSettings: (page?: SettingsPage) => void;
-  signOut: () => void;
-  sidebarVisible: boolean;
-  toggleSidebar: () => void;
-  panelVisible: boolean;
-  togglePanel: () => void;
-  openSearch: () => void;
 }
 
 export const AppContext = createContext<AppContextValue | null>(null);

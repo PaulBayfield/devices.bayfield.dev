@@ -1,6 +1,6 @@
+import { useApi } from "@paulbayfield/ui";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { BatteryHistory as History, ChargeState, HistoryPhase } from "../../lib/api";
-import { useApi } from "../../lib/hooks";
 import { useSettings } from "../../lib/settings";
 import type { Formats } from "../../lib/i18n";
 import { stateLabel } from "./Battery";

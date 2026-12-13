@@ -1,122 +1,54 @@
+import { ProfilePage, SecurityPage, Select, invalidate, useApi, ConfirmDialog, CopyButton, useToast, Download, Trash, PageHeader, Row, Switch } from "@paulbayfield/ui";
+import { WebOnly } from "./WebOnly";
 import { useEffect, useState } from "react";
-import { connectPrefs, disconnectPrefs, usePrefsStatus, activeCustomTheme, BASE_COLORS, PREFS_URL } from "../../lib/prefs";
 import { notificationsAllowed } from "../../lib/notifications";
-import { api, ApiError, isTauri, serverUrl, type ApiKey, type Session } from "../../lib/api";
+import { api, ApiError, isTauri, serverUrl, type ApiKey } from "../../lib/api";
 import { linkThisComputer, unlinkAgent } from "../../lib/agent";
 import { getAutostart, openExternal, setAutostart } from "../../lib/desktop";
 import { useApp } from "../../lib/app";
-import { invalidate, useApi } from "../../lib/hooks";
-import { useSettings, type Settings, type Theme } from "../../lib/settings";
+import { useSettings } from "../../lib/settings";
 import type { StringKey } from "../../lib/i18n";
-import { ConfirmDialog, CopyButton, useToast } from "../common";
-import { Download, Trash, ExternalLink } from "../icons";
-import { PageHeader, Row, Switch, WebOnly, useSaveProfile } from "./common";
-import { SessionDuration } from "./SessionDuration";
 
 // --- Profile ---
 
-export function ProfilePage() {
+export function DevicesProfilePage() {
   const { t } = useSettings();
-  const { me } = useApp();
-  const { save, busy } = useSaveProfile();
-  const [name, setName] = useState(me.name);
+  const { me, server } = useApp();
+  // Signed in with an API key (the desktop app): the profile is the web app's.
+  if (me.readOnly)
+    return (
+      <>
+        <PageHeader title={t("profile")} hint={me.email ?? me.id} />
+        <WebOnly />
+      </>
+    );
   return (
-    <>
-      <PageHeader title={t("profile")} hint={me.email ?? me.id} />
-      {me.readOnly && <WebOnly />}
+    <ProfilePage provider={server?.oidc?.name}>
       <section className="settings-rows">
-        <Row label={t("displayName")} disabled={me.readOnly}>
-          <form
-            className="inline-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void save({ name });
-            }}
-          >
-            <input className="text-field" value={name} maxLength={80} disabled={me.readOnly} onChange={(e) => setName(e.target.value)} />
-            <button className="primary-button" disabled={busy || name === me.name || me.readOnly}>
-              {t("save")}
-            </button>
-          </form>
-        </Row>
         <Row label={t(`role_${me.role}` as StringKey)} />
       </section>
-    </>
+    </ProfilePage>
   );
 }
 
 // --- Preferences ---
 
-const THEMES: Theme[] = ["system", "light", "dark", "rosepine", "rosepine-dawn"];
-
-export function PreferencesPage() {
+/** Devices' rows in the shared Preferences page, and the desktop app's own. */
+export function DevicesPreferences() {
   const { t, settings, update } = useSettings();
-  const select = <K extends keyof Settings>(key: K, options: [Settings[K], string][]) => (
-    <select value={String(settings[key])} onChange={(e) => update({ [key]: options.find(([v]) => String(v) === e.target.value)![0] } as Partial<Settings>)}>
-      {options.map(([value, label]) => (
-        <option key={String(value)} value={String(value)}>
-          {label}
-        </option>
-      ))}
-    </select>
-  );
-
   return (
     <>
-      <PageHeader title={t("preferences")} hint={t("preferencesHint")} />
-      <section>
-        <h3>{t("appearance")}</h3>
-        <div className="theme-picker">
-          {THEMES.map((id) => (
-            <button key={id} className={`theme-card${!activeCustomTheme(settings) && settings.theme === id ? " active" : ""}`} onClick={() => update({ theme: id, customTheme: "" })}>
-              <span className={`theme-preview ${id}`}>
-                <span />
-                <span />
-                <span />
-              </span>
-              <span className="theme-card-name">{t(`theme_${id}` as StringKey)}</span>
-            </button>
-          ))}
-          {settings.customThemes.map((theme) => {
-            const c = { ...BASE_COLORS[theme.base], ...theme.colors };
-            return (
-              <button
-                key={theme.id}
-                className={`theme-card${activeCustomTheme(settings)?.id === theme.id ? " active" : ""}`}
-                title={theme.name}
-                onClick={() => update({ theme: theme.base, customTheme: theme.id })}
-              >
-                <span className="theme-preview" style={{ background: c.bg, borderColor: c["border-strong"] }}>
-                  <span style={{ background: c["bg-sidebar"] }} />
-                  <span style={{ background: c.primary }} />
-                  <span style={{ background: c.accent }} />
-                </span>
-                <span className="theme-card-name">{theme.name}</span>
-              </button>
-            );
-          })}
-        </div>
-        <p className="theme-manage">
-          {t("manageThemesHint")}{" "}
-          <button className="theme-manage-link" onClick={() => void openExternal(PREFS_URL)}>
-            {t("manageThemes")}
-            <ExternalLink size={13} />
-          </button>
-        </p>
-      </section>
       <section className="settings-rows">
-        <Row label={t("languageLabel")}>
-          {select("language", [
-            ["auto", t("automatic")],
-            ["fr", "Français"],
-            ["en", "English"],
-          ])}
-        </Row>
         <Row label={t("sortLabel")}>
-          {select("sort", [
-            ["battery", t("sortBattery")],
-            ["name", t("sortName")],
-          ])}
+          <Select
+            label={t("sortLabel")}
+            value={settings.sort}
+            onChange={(sort) => update({ sort })}
+            options={[
+              ["battery", t("sortBattery")],
+              ["name", t("sortName")],
+            ]}
+          />
         </Row>
         <Row label={t("showOffline")}>
           <Switch checked={settings.showOffline} onChange={(showOffline) => update({ showOffline })} label={t("showOffline")} />
@@ -125,39 +57,8 @@ export function PreferencesPage() {
           <Switch checked={settings.hideIdentifiers} onChange={(hideIdentifiers) => update({ hideIdentifiers })} label={t("hideIdentifiers")} />
         </Row>
       </section>
-      <PrefsSyncRow />
       {isTauri && <DesktopPreferences />}
     </>
-  );
-}
-
-/** Theme and language shared with the other bayfield.dev apps, through prefs.bayfield.dev. */
-function PrefsSyncRow() {
-  const { t } = useSettings();
-  const { status, email } = usePrefsStatus();
-  const hint =
-    status === "connected"
-      ? t("prefsConnected", { email: email ?? "" })
-      : status === "connecting"
-        ? t("prefsApprove")
-        : status === "offline"
-          ? t("prefsOffline")
-          : t("prefsHint");
-  return (
-    <section className="settings-rows">
-      <h3>{t("prefsTitle")}</h3>
-      <Row label={t("prefsLabel")} hint={hint}>
-        {status === "connected" ? (
-          <button className="text-button" onClick={() => void disconnectPrefs()}>
-            {t("prefsDisconnect")}
-          </button>
-        ) : status === "disconnected" || status === "connecting" ? (
-          <button className="primary-button" onClick={() => void connectPrefs("Devices")}>
-            {t("prefsConnect")}
-          </button>
-        ) : null}
-      </Row>
-    </section>
   );
 }
 
@@ -289,9 +190,14 @@ function ThisComputerDesktop() {
 
 // --- Security: sessions and API keys ---
 
-export function SecurityPage() {
-  const { me } = useApp();
-  return me.readOnly ? <SecurityReadOnly /> : <SecurityFull />;
+export function DevicesSecurityPage() {
+  const { me, server } = useApp();
+  if (me.readOnly) return <SecurityReadOnly />;
+  return (
+    <SecurityPage provider={server?.oidc?.name}>
+      <ApiKeys />
+    </SecurityPage>
+  );
 }
 
 /** An API key can't list or create keys, nor see the sessions. */
@@ -307,28 +213,22 @@ function SecurityReadOnly() {
   );
 }
 
-function SecurityFull() {
+/** Personal API keys: what the desktop app signs in with. */
+function ApiKeys() {
   const { t, f } = useSettings();
-  const { server } = useApp();
-  const sessions = useApi<Session[]>("/app/sessions");
   const keys = useApi<ApiKey[]>("/app/keys");
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [created, setCreated] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<ApiKey | null>(null);
   const toast = useToast();
-  const sso = server?.oidc?.name ?? "SSO";
   const reload = () => {
-    invalidate("/app/sessions");
     invalidate("/app/keys");
-    sessions.reload();
     keys.reload();
   };
 
   return (
     <>
-      <PageHeader title={t("security")} hint={t("securityHint", { name: sso })} />
-      <SessionDuration />
       <section>
         <h3>{t("apiKeys")}</h3>
         <p className="small muted">{t("apiKeysHint")}</p>
@@ -349,7 +249,7 @@ function SecurityFull() {
             <div key={k.id} className="settings-list-row">
               <div className="settings-list-main">
                 <span>{k.name}</span>
-                <span className="small muted">{k.lastUsedAt ? t("lastUsed", { when: f.relative(k.lastUsedAt, t) }) : t("neverUsed")}</span>
+                <span className="small muted">{k.lastUsedAt ? t("lastUsed", { when: f.relative(k.lastUsedAt) }) : t("neverUsed")}</span>
               </div>
               <button className="icon-button small danger" title={t("delete")} aria-label={t("delete")} onClick={() => setDeleting(k)}>
                 <Trash size={14} />
@@ -386,39 +286,6 @@ function SecurityFull() {
         )}
       </section>
 
-      {!isTauri && (
-        <section>
-          <h3>{t("sessions")}</h3>
-          {(sessions.data ?? []).some((s) => !s.current && !s.revocable) && <p className="small muted">{t("sessionsProtected")}</p>}
-          <div className="settings-list">
-            {(sessions.data ?? []).map((s) => (
-              <div key={s.id} className="settings-list-row">
-                <div className="settings-list-main">
-                  <span>
-                    {describeAgent(s.userAgent)}
-                    {s.current && <span className="badge good">{t("thisDevice")}</span>}
-                  </span>
-                  <span className="small muted">
-                    {t("lastActiveAt", { when: f.relative(s.lastSeenAt, t) })} · {s.ip}
-                  </span>
-                </div>
-                {s.revocable && (
-                  <button
-                    className="text-button"
-                    onClick={async () => {
-                      await api(`/app/sessions/${s.id}`, { method: "DELETE" });
-                      reload();
-                    }}
-                  >
-                    {t("signOutDevice")}
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
       {deleting && (
         <ConfirmDialog
           title={t("delete")}
@@ -435,11 +302,6 @@ function SecurityFull() {
   );
 }
 
-function describeAgent(ua: string): string {
-  const browser = /edg\//i.test(ua) ? "Edge" : /firefox\//i.test(ua) ? "Firefox" : /chrome\//i.test(ua) ? "Chrome" : /safari\//i.test(ua) ? "Safari" : ua.split(" ")[0] || "?";
-  const os = /windows/i.test(ua) ? "Windows" : /android/i.test(ua) ? "Android" : /iphone|ipad/i.test(ua) ? "iOS" : /mac os/i.test(ua) ? "macOS" : /linux/i.test(ua) ? "Linux" : "";
-  return os ? `${browser} · ${os}` : browser;
-}
 
 // --- Data ---
 

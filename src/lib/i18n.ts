@@ -1,26 +1,18 @@
-// UI strings (English / French) and date and number formats.
+import type { Translate as SharedTranslate } from "@paulbayfield/ui";
+import type { useSettings } from "./settings";
+
+// Devices' strings (English / French); the shared ones are in @paulbayfield/ui.
 
 const en = {
   appName: "Devices",
   signInTagline: "The batteries and settings of your wireless devices, from every computer.",
-  signInWith: "Continue with {name}",
-  devSignIn: "Development sign-in",
   // Navigation
-  settings: "Settings",
-  search: "Search",
   searchPlaceholder: "Search devices, computers, settings…",
-  toggleSidebar: "Toggle sidebar",
-  togglePanel: "Toggle side panel",
-  signOut: "Sign out",
-  pages: "Pages",
-  noResults: "No results",
   allDevices: "All devices",
   lowBattery: "Low battery",
   charging: "Charging",
   computers: "Computers",
   devices: "Devices",
-  loading: "Loading…",
-  refresh: "Refresh",
   refreshing: "Polling…",
   refreshHint: "Ask every online computer to poll its devices now",
   back: "Back",
@@ -164,28 +156,13 @@ const en = {
   devicesCount: "{n} devices",
   lowest: "Lowest battery",
   // Settings
-  profile: "Profile",
-  preferences: "Preferences",
-  preferencesHint: "Saved on this device.",
-  security: "Security",
-  data: "Data",
-  shortcuts: "Shortcuts",
-  users: "Users",
-  about: "About",
   internal: "internal.bayfield.dev",
   displayName: "Display name",
-  save: "Save",
-  saved: "Saved",
-  appearance: "Appearance",
   theme_system: "System",
   theme_light: "Light",
   theme_dark: "Dark",
   theme_rosepine: "Rosé Pine",
   "theme_rosepine-dawn": "Rosé Pine Dawn",
-  manageThemes: "Create and edit themes",
-  manageThemesHint: "Your own themes are made on prefs.bayfield.dev and show up in every app.",
-  languageLabel: "Language",
-  automatic: "Automatic",
   sortLabel: "Order of the devices",
   sortBattery: "Lowest battery first",
   sortName: "By name",
@@ -195,14 +172,6 @@ const en = {
   closeToTray: "Keep running in the tray",
   closeToTrayHint: "Closing the window leaves Devices in the notification area.",
   lowBatteryNotifications: "Low battery notifications",
-  prefsTitle: "Shared with my other apps",
-  prefsLabel: "Theme and language",
-  prefsHint: "Follow the theme and language you choose in any bayfield.dev app, here and on your other devices.",
-  prefsConnected: "Synced with prefs.bayfield.dev as {email}.",
-  prefsApprove: "Approve it in the browser that just opened, then come back here.",
-  prefsOffline: "prefs.bayfield.dev can't be reached right now: changes will be sent later.",
-  prefsConnect: "Connect",
-  prefsDisconnect: "Disconnect",
   lowBatteryNotificationsHint: "A notification when a device drops to 20 %, and again at 10 %, unless it's charging.",
   batteryLowTitle: "{name} is running low",
   batteryCriticalTitle: "{name} is almost empty",
@@ -211,36 +180,20 @@ const en = {
   autostartHint: "Starts hidden in the tray when you sign in to Windows.",
   desktop: "Desktop app",
   securityHint: "You sign in with {name}. API keys let the desktop app and scripts act as you.",
-  sessions: "Sessions",
-  thisDevice: "This device",
-  lastActiveAt: "Active {when}",
-  sessionsProtected: "A session opened less than 72 hours ago can't sign out older ones. Use one of your older devices, or try again later.",
-  sessionDuration: "Stay signed in on this device",
-  sessionDurationHint: "How long without activity before signing in again, up to {days} days after signing in. Pick a short duration on a shared computer.",
-  sessionDay: "{count} day",
-  sessionDays: "{count} days",
   signOutEverywhere: "Sign out everywhere",
-  signOutDevice: "Sign out",
   apiKeys: "API keys",
   apiKeysHint: "For the desktop app and your scripts: send it as Authorization: Bearer <key>. Keys are read-only: they read the devices and their history, and can't change anything.",
   newKey: "New key",
   keyName: "Name",
   keyNamePlaceholder: "Desktop, script…",
-  create: "Create",
   keyCreated: "Copy this key now: it won't be shown again.",
   lastUsed: "Used {when}",
   neverUsed: "Never used",
-  delete: "Delete",
-  cancel: "Cancel",
-  close: "Close",
   minimize: "Minimize",
   maximize: "Maximize",
-  copy: "Copy",
-  copied: "Copied",
   done: "Done",
   exportData: "Download everything",
   exportHint: "Computers, devices and every battery run, as JSON.",
-  download: "Download",
   // Computers (settings)
   computersHint: "Each computer runs the agent, which reports its devices and runs what you ask. It only connects out: nothing to open on your router.",
   computerName: "Computer name",
@@ -271,35 +224,15 @@ const en = {
   syncNow: "Sync now",
   never: "Never",
   // About
-  version: "Version {version}",
-  updateShort: "Update",
   aboutText: "Batteries and settings of wireless devices, from every computer. Bose over BMAP, Logitech over HID++, all reverse engineered.",
-  updates: "Updates",
-  checkingUpdates: "Checking…",
-  updateAvailable: "Version {version} is out.",
-  updateHowTo: "Pull the new image to update the server.",
-  updateCheckFailed: "Couldn't check for updates.",
-  updateCheckOff: "Update check is off on this server.",
-  upToDate: "You're up to date.",
-  noReleases: "No release published yet.",
-  lastChecked: "checked {when}",
-  whatsNew: "What's new",
-  checkForUpdates: "Check for updates",
   desktopUpToDate: "This desktop app ({version}) is up to date.",
   desktopUpdateAvailable: "Version {version} of the desktop app is available.",
   installUpdate: "Install and restart",
   downloadingUpdate: "Downloading the update… {percent}",
   installingUpdate: "Installing the update…",
   desktopUpdateFailed: "Couldn't update the desktop app here. You can download the installer from the releases instead.",
-  allVersions: "All versions",
-  releaseNotes: "Release notes",
-  sourceCode: "Source code",
   // Shortcuts
-  scSearch: "Search",
   scRefresh: "Poll every computer now",
-  scSidebar: "Toggle sidebar",
-  scPanel: "Toggle side panel",
-  scClose: "Close, go back",
   scNextDevice: "Next / previous device",
   // Desktop connection
   connectTitle: "Connect to your server",
@@ -312,11 +245,6 @@ const en = {
   trayOpen: "Open Devices",
   trayQuit: "Quit",
   // Relative times
-  justNow: "just now",
-  minutesAgo: "{n} min ago",
-  hoursAgo: "{n} h ago",
-  daysAgo: "{n} d ago",
-  typeToConfirm: "Type {word} to confirm",
 };
 
 export type StringKey = keyof typeof en;
@@ -324,23 +252,12 @@ export type StringKey = keyof typeof en;
 const fr: Record<StringKey, string> = {
   appName: "Devices",
   signInTagline: "Les batteries et réglages de vos appareils sans fil, depuis tous vos ordinateurs.",
-  signInWith: "Continuer avec {name}",
-  devSignIn: "Connexion de développement",
-  settings: "Paramètres",
-  search: "Rechercher",
   searchPlaceholder: "Rechercher appareils, ordinateurs, paramètres…",
-  toggleSidebar: "Afficher/masquer la barre latérale",
-  togglePanel: "Afficher/masquer le panneau",
-  signOut: "Se déconnecter",
-  pages: "Pages",
-  noResults: "Aucun résultat",
   allDevices: "Tous les appareils",
   lowBattery: "Batterie faible",
   charging: "En charge",
   computers: "Ordinateurs",
   devices: "Appareils",
-  loading: "Chargement…",
-  refresh: "Actualiser",
   refreshing: "Lecture…",
   refreshHint: "Demander à chaque ordinateur en ligne de lire ses appareils maintenant",
   back: "Retour",
@@ -477,28 +394,13 @@ const fr: Record<StringKey, string> = {
   neverReported: "Jamais signalé",
   devicesCount: "{n} appareils",
   lowest: "Batterie la plus faible",
-  profile: "Profil",
-  preferences: "Préférences",
-  preferencesHint: "Enregistrées sur cet appareil.",
-  security: "Sécurité",
-  data: "Données",
-  shortcuts: "Raccourcis",
-  users: "Utilisateurs",
-  about: "À propos",
   internal: "internal.bayfield.dev",
   displayName: "Nom affiché",
-  save: "Enregistrer",
-  saved: "Enregistré",
-  appearance: "Apparence",
   theme_system: "Système",
   theme_light: "Clair",
   theme_dark: "Sombre",
   theme_rosepine: "Rosé Pine",
   "theme_rosepine-dawn": "Rosé Pine Dawn",
-  manageThemes: "Créer et modifier des thèmes",
-  manageThemesHint: "Vos propres thèmes se créent sur prefs.bayfield.dev et apparaissent dans toutes les applications.",
-  languageLabel: "Langue",
-  automatic: "Automatique",
   sortLabel: "Ordre des appareils",
   sortBattery: "Batterie la plus faible d'abord",
   sortName: "Par nom",
@@ -508,14 +410,6 @@ const fr: Record<StringKey, string> = {
   closeToTray: "Rester dans la zone de notification",
   closeToTrayHint: "Fermer la fenêtre laisse Devices tourner dans la zone de notification.",
   lowBatteryNotifications: "Notifications de batterie faible",
-  prefsTitle: "Partagé avec mes autres applications",
-  prefsLabel: "Thème et langue",
-  prefsHint: "Suivre le thème et la langue choisis dans n'importe quelle application bayfield.dev, ici et sur vos autres appareils.",
-  prefsConnected: "Synchronisé avec prefs.bayfield.dev en tant que {email}.",
-  prefsApprove: "Validez dans le navigateur qui vient de s'ouvrir, puis revenez ici.",
-  prefsOffline: "prefs.bayfield.dev est injoignable pour l'instant : les changements seront envoyés plus tard.",
-  prefsConnect: "Connecter",
-  prefsDisconnect: "Déconnecter",
   lowBatteryNotificationsHint: "Une notification quand un appareil descend à 20 %, puis à 10 %, sauf s'il charge.",
   batteryLowTitle: "{name} est bientôt à plat",
   batteryCriticalTitle: "{name} est presque vide",
@@ -524,36 +418,20 @@ const fr: Record<StringKey, string> = {
   autostartHint: "Démarre masqué dans la zone de notification à l'ouverture de session Windows.",
   desktop: "Application de bureau",
   securityHint: "Vous vous connectez avec {name}. Les clés API permettent à l'application de bureau et à vos scripts d'agir en votre nom.",
-  sessions: "Sessions",
-  thisDevice: "Cet appareil",
-  lastActiveAt: "Actif {when}",
-  sessionsProtected: "Une session ouverte depuis moins de 72 heures ne peut pas déconnecter les plus anciennes. Utilisez l'un de vos appareils plus anciens, ou réessayez plus tard.",
-  sessionDuration: "Rester connecté sur cet appareil",
-  sessionDurationHint: "Durée sans activité avant de devoir se reconnecter, dans la limite de {days} jours après la connexion. Choisissez une durée courte sur un ordinateur partagé.",
-  sessionDay: "{count} jour",
-  sessionDays: "{count} jours",
   signOutEverywhere: "Déconnecter partout",
-  signOutDevice: "Déconnecter",
   apiKeys: "Clés API",
   apiKeysHint: "Pour l'application de bureau et vos scripts : envoyez-la en Authorization: Bearer <clé>. Les clés sont en lecture seule : elles lisent les appareils et leur historique, sans rien pouvoir modifier.",
   newKey: "Nouvelle clé",
   keyName: "Nom",
   keyNamePlaceholder: "Bureau, script…",
-  create: "Créer",
   keyCreated: "Copiez cette clé maintenant : elle ne sera plus affichée.",
   lastUsed: "Utilisée {when}",
   neverUsed: "Jamais utilisée",
-  delete: "Supprimer",
-  cancel: "Annuler",
-  close: "Fermer",
   minimize: "Réduire",
   maximize: "Agrandir",
-  copy: "Copier",
-  copied: "Copié",
   done: "Terminé",
   exportData: "Tout télécharger",
   exportHint: "Ordinateurs, appareils et tout l'historique de batterie, en JSON.",
-  download: "Télécharger",
   computersHint: "Chaque ordinateur fait tourner l'agent, qui signale ses appareils et exécute ce que vous demandez. Il ne fait que des connexions sortantes : rien à ouvrir sur votre box.",
   computerName: "Nom de l'ordinateur",
   computerNamePlaceholder: "PC du bureau",
@@ -580,34 +458,14 @@ const fr: Record<StringKey, string> = {
   runsCount: "{n} relevés",
   syncNow: "Synchroniser",
   never: "Jamais",
-  version: "Version {version}",
-  updateShort: "Mise à jour",
   aboutText: "Batteries et réglages des appareils sans fil, depuis tous vos ordinateurs. Bose en BMAP, Logitech en HID++, le tout rétro-conçu.",
-  updates: "Mises à jour",
-  checkingUpdates: "Vérification…",
-  updateAvailable: "La version {version} est sortie.",
-  updateHowTo: "Récupérez la nouvelle image pour mettre le serveur à jour.",
-  updateCheckFailed: "Impossible de vérifier les mises à jour.",
-  updateCheckOff: "La vérification des mises à jour est désactivée sur ce serveur.",
-  upToDate: "Vous êtes à jour.",
-  noReleases: "Aucune version publiée pour l'instant.",
-  lastChecked: "vérifié {when}",
-  whatsNew: "Nouveautés",
-  checkForUpdates: "Rechercher des mises à jour",
   desktopUpToDate: "Cette application de bureau ({version}) est à jour.",
   desktopUpdateAvailable: "La version {version} de l'application de bureau est disponible.",
   installUpdate: "Installer et redémarrer",
   downloadingUpdate: "Téléchargement de la mise à jour… {percent}",
   installingUpdate: "Installation de la mise à jour…",
   desktopUpdateFailed: "Impossible de mettre à jour l'application de bureau ici. Vous pouvez télécharger l'installateur depuis les versions.",
-  allVersions: "Toutes les versions",
-  releaseNotes: "Notes de version",
-  sourceCode: "Code source",
-  scSearch: "Rechercher",
   scRefresh: "Lire tous les ordinateurs maintenant",
-  scSidebar: "Afficher/masquer la barre latérale",
-  scPanel: "Afficher/masquer le panneau",
-  scClose: "Fermer, revenir",
   scNextDevice: "Appareil suivant / précédent",
   connectTitle: "Connectez-vous à votre serveur",
   connectHint: "Créez une clé API sur l'application web (Paramètres → Sécurité → Clés API) et collez-la ici.",
@@ -618,62 +476,9 @@ const fr: Record<StringKey, string> = {
   connectedTo: "Connecté à {url}",
   trayOpen: "Ouvrir Devices",
   trayQuit: "Quitter",
-  justNow: "à l'instant",
-  minutesAgo: "il y a {n} min",
-  hoursAgo: "il y a {n} h",
-  daysAgo: "il y a {n} j",
-  typeToConfirm: "Tapez {word} pour confirmer",
 };
 
-export type Lang = "en" | "fr";
-export type Translate = (key: StringKey, vars?: Record<string, string | number>) => string;
+export type Translate = SharedTranslate<StringKey>;
+export type Formats = ReturnType<typeof useSettings>["f"];
 
-export function resolveLang(setting: "auto" | Lang): Lang {
-  if (setting !== "auto") return setting;
-  return navigator.language.toLowerCase().startsWith("fr") ? "fr" : "en";
-}
-
-export function makeT(lang: Lang): Translate {
-  const strings = lang === "fr" ? fr : en;
-  return (key, vars) => (strings[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
-}
-
-export type Formats = ReturnType<typeof makeFormats>;
-
-export function makeFormats(lang: Lang) {
-  const locale = lang === "fr" ? "fr-FR" : navigator.language.toLowerCase().startsWith("en") ? navigator.language : "en-GB";
-  const mediumDate = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" });
-  const moment = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-  const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
-  const day = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" });
-  const number = new Intl.NumberFormat(locale);
-
-  return {
-    locale,
-    number: (n: number) => number.format(n),
-    mediumDate: (t: string | Date | number) => mediumDate.format(new Date(t)),
-    /** "Nov 11, 08:53". */
-    moment: (t: string | Date | number) => moment.format(new Date(t)),
-    time: (t: string | Date | number) => time.format(new Date(t)),
-    day: (t: string | Date | number) => day.format(new Date(t)),
-    /** "5 min ago", "3 days ago". */
-    relative(t: string | Date, tr: Translate): string {
-      const diff = (Date.now() - new Date(t).getTime()) / 1000;
-      if (diff < 60) return tr("justNow");
-      if (diff < 3600) return tr("minutesAgo", { n: Math.floor(diff / 60) });
-      if (diff < 86400) return tr("hoursAgo", { n: Math.floor(diff / 3600) });
-      if (diff < 30 * 86400) return tr("daysAgo", { n: Math.floor(diff / 86400) });
-      return mediumDate.format(new Date(t));
-    },
-    /** "2 h 15 min". */
-    duration(ms: number, tr: Translate): string {
-      const minutes = Math.round(ms / 60_000);
-      if (minutes < 1) return tr("underMinute");
-      if (minutes < 60) return `${minutes} min`;
-      const hours = Math.floor(minutes / 60);
-      const d = lang === "fr" ? "j" : "d";
-      if (hours < 24) return minutes % 60 ? `${hours} h ${minutes % 60} min` : `${hours} h`;
-      return hours % 24 ? `${Math.floor(hours / 24)} ${d} ${hours % 24} h` : `${Math.floor(hours / 24)} ${d}`;
-    },
-  };
-}
+export const strings = { en, fr };
