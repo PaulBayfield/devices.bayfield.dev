@@ -251,6 +251,18 @@ api.patch("/profile", async (c) => {
   return c.json(meView(u));
 });
 
+/** Deletes my account (Settings → Profile): my sessions and API keys go with it. Not the last admin. */
+api.post("/profile/delete-account", requireSession, async (c) => {
+  const user = c.get("user");
+  if (str((await body(c)).confirm, 100) !== user.id) throw bad("Type your username to confirm");
+  if (user.role === "admin") {
+    const [{ count }] = await sql<{ count: number }[]>`SELECT count(*) AS count FROM users WHERE role = 'admin' AND id <> ${user.id}`;
+    if (count === 0) throw bad("You're the only admin. Make someone else an admin first.");
+  }
+  await sql`DELETE FROM users WHERE id = ${user.id}`;
+  return c.json({ ok: true });
+});
+
 api.get("/sessions", requireSession, async (c) => {
   const current = c.get("session")?.id;
   const rows = await sql<{ id: string; method: string; userAgent: string; ip: string; createdAt: Date; lastSeenAt: Date }[]>`
@@ -279,6 +291,14 @@ api.delete("/sessions/:id", async (c) => {
     SELECT id, created_at FROM sessions WHERE user_id = ${c.get("user").id} AND substr(id, 1, 16) = ${ref}`;
   if (target && !canRevoke(c.get("session")!.createdAt.getTime(), target.createdAt.getTime())) throw new HttpError(403, TOO_RECENT);
   if (target) await sql`DELETE FROM sessions WHERE id = ${target.id}`;
+  return c.json({ ok: true });
+});
+
+/** Signs out my other devices: only those this session may sign out (see canRevoke). */
+api.post("/sessions/revoke-others", requireSession, async (c) => {
+  const { id, createdAt } = c.get("session")!;
+  const rows = await sql<{ id: string; createdAt: Date }[]>`SELECT id, created_at FROM sessions WHERE user_id = ${c.get("user").id} AND id <> ${id}`;
+  for (const r of rows) if (canRevoke(createdAt.getTime(), r.createdAt.getTime())) await sql`DELETE FROM sessions WHERE id = ${r.id}`;
   return c.json({ ok: true });
 });
 
