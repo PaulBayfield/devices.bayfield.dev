@@ -245,6 +245,8 @@ api.delete("/hosts/:id", requireAdmin, async (c) => {
 // --- Account ---
 
 api.patch("/profile", async (c) => {
+  // Single sign-on owns the name (and the email): it's set again at every sign-in.
+  if (c.get("user").oidcSub) throw new HttpError(403, "Your name comes from single sign-on.");
   const name = str((await body(c)).name, 80);
   await sql`UPDATE users SET name = ${name} WHERE id = ${c.get("user").id}`;
   const [u] = await sql<User[]>`SELECT * FROM users WHERE id = ${c.get("user").id}`;
