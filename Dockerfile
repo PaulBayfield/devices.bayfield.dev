@@ -4,6 +4,8 @@
 #   docker run -p 8830:8830 -v devices-data:/data --env-file server/.env devices
 
 FROM node:24-alpine AS web
+# @paulbayfield/ui is installed from its GitHub tag.
+RUN apk add --no-cache git
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
